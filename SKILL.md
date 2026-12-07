@@ -57,6 +57,8 @@ python $SKILL/scripts/fm_watch.py verify -p 工程.pmpx --elf build/固件.elf
 结构体成员写全路径，例如 `DartParaSet_DebugPara.Fire.BiasAngle`：地址按第一段符号查，
 成员偏移由 FreeMASTER 自己按 ELF 解析。
 
+**描述和文件夹名一律用英文。** 实测过：面板里的中文（变量描述、注释、分组名）在部分机器上会让 FreeMASTER 卡死；已经写进去的中文用脚本 `python - <<'PY'` 批量替换成英文即可，改完 XML 仍要能解析。
+
 ## 3. 命令速查
 
 | 命令 | 用途 |
