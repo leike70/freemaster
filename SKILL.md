@@ -1,9 +1,9 @@
 ---
-name: freemaster-watch
+name: freemaster
 description: 用于改 FreeMASTER 工程（.pmpx）：加、删、修 watch 变量，建功能分组，加示波器（Scope）、加可写变量、加位显示与枚举，配置 HTML 控制页，排查面板空白、变量前面红色问号、变量加了不显示、连接时弹 "ELF Missing Symbol Definitions" 或 "Invalid ELF or MAP file name"。用户说「加 watch 面板」「往 FreeMASTER 加变量」「加个示波器」「加分组」「面板没显示」「变量红了」「变量改不了」时触发。
 ---
 
-# FreeMASTER watch 面板
+# FreeMASTER 面板与工程工具
 
 `.pmpx` 是 XML 归档，改它不用开 GUI；但变量必须同时挂在四个地方，缺一个就空白或报错。用
 `scripts/fm_watch.py` 一次做完，别手工抠 XML。
@@ -23,7 +23,7 @@ description: 用于改 FreeMASTER 工程（.pmpx）：加、删、修 watch 变�
 ## 1. 标准流程
 
 ```bash
-SKILL=~/.dsh/skills/freemaster-watch
+SKILL=~/.dsh/skills/freemaster
 
 # 1) 看现状：所有文件夹、变量数、列数、ELF 路径是否有效
 python $SKILL/scripts/fm_watch.py info -p 工程.pmpx

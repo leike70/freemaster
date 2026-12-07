@@ -1,4 +1,4 @@
-# freemaster-watch
+# freemaster
 
 给 AI 编码助手用的 **FreeMASTER 面板批量加变量**技能。不用打开 FreeMASTER 图形界面，一条命令把变量加进 `.pmpx` 工程，同时挂好四个地方，避免"脚本改了、面板永远是旧的"或"一片空白连列头都没有"。
 
@@ -24,16 +24,16 @@
 
 ```bash
 # DeepSeek Harness（DSH）
-cp -r freemaster-watch ~/.dsh/skills/
+git clone https://github.com/leike70/freemaster.git ~/.dsh/skills/freemaster
 
 # Claude Code
-cp -r freemaster-watch ~/.claude/skills/
+git clone https://github.com/leike70/freemaster.git ~/.claude/skills/freemaster
 ```
 
 也可以完全不装，直接调脚本：
 
 ```bash
-python freemaster-watch/scripts/fm_watch.py --help
+python ~/.dsh/skills/freemaster/scripts/fm_watch.py --help
 ```
 
 依赖：Python 3.8+，**只用标准库**；校验符号时需要一个 `arm-none-eabi-nm`。
@@ -43,7 +43,7 @@ python freemaster-watch/scripts/fm_watch.py --help
 ## 用法
 
 ```bash
-SKILL=~/.dsh/skills/freemaster-watch
+SKILL=~/.dsh/skills/freemaster
 
 # 1) 看现状：文件夹、变量数、列数、ELF 路径是否有效
 python $SKILL/scripts/fm_watch.py info -p 工程.pmpx
@@ -119,7 +119,7 @@ python $SKILL/scripts/fm_watch.py verify -p 工程.pmpx --elf build/固件.elf
 ## 目录
 
 ```
-freemaster-watch/
+freemaster/
 ├── SKILL.md                  # 技能定义：流程、铁律、症状对照
 ├── references/
 │   ├── pmpx-structure.md     # .pmpx 对象结构、字段表与校验细节
