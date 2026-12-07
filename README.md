@@ -71,11 +71,12 @@ python $SKILL/scripts/fm_watch.py verify -p 工程.pmpx --elf build/固件.elf
 | `set-elf -p X.pmpx --elf X.elf` | 修正工程里的 ELF/MAP 路径 |
 | `repair-columns -p X.pmpx --folder 名字` | 文件夹零列时补列 |
 
-## 三条铁律（踩过才知道）
+## 四条铁律（踩过才知道）
 
 1. **改前完全退出 FreeMASTER（`pcmaster.exe`）。** 它只在启动时读工程，保存时把内存里的整份快照写回，脚本的修改会被覆盖。症状：脚本说改了，面板永远是旧的。
 2. **先编译。** 固件带 `--gc-sections` 时，没被引用的全局变量不在 ELF 里。加进去不只是红色问号：`last_addr` 是旧的，面板会**按错地址读别的量**，显示的值和变量毫无关系。
 3. **工程里的 ELF 路径必须指向当前 ELF。** 换构建目录或改工程名后，连接会弹 `Invalid ELF or MAP file name specified`。
+4. **面板里不能有中文。** 变量描述、分组名、单位全用英文——中文会让 FreeMASTER 卡死。`add` 遇到中文描述直接报错，`verify` 会数出工程里还剩多少个中文字符。
 
 ## 症状对照
 

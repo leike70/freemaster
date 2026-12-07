@@ -411,6 +411,8 @@ def parse_var_specs(raw_specs, spec_file=None):
         symbol = parts[0].strip()
         if not symbol:
             continue
+        if len(parts) > 2 and any("\u4e00" <= ch <= "\u9fff" for ch in parts[2]):
+            raise SystemExit("错误：变量描述不能用中文（FreeMASTER 会卡死）：%s" % line)
         if symbol in seen:
             continue
         seen.add(symbol)
@@ -957,6 +959,19 @@ def check_project(project, elf_path=None, nm_path=None):
     return errors, warnings
 
 
+def scan_cjk(project):
+    """返回 (中文字符总数, 前若干段原文)；没有中文返回 None。"""
+    try:
+        raw = open(project.path, "rb").read().decode("utf-8", "replace")
+    except (OSError, AttributeError):
+        return None
+    chunks = re.findall(r"[\u4e00-\u9fff][^<>\"]*", raw)
+    total = sum(len(c) for c in chunks)
+    if not total:
+        return None
+    return (total, chunks)
+
+
 def report(project, errors, warnings):
     print("工程：%s" % project.path)
     print("%-16s %6s %6s %8s" % ("文件夹", "变量", "列", "行信息"))
@@ -975,6 +990,10 @@ def report(project, errors, warnings):
             print("  ✗ " + message)
     else:
         print("错误：无")
+    cjk = scan_cjk(project)
+    if cjk:
+        warnings.append("面板里有 %d 个中文字符（FreeMASTER 在部分机器上会卡死）：%s"
+                        % (cjk[0], "、".join(cjk[1][:5])))
     if warnings:
         print("提示 %d 条：" % len(warnings))
         for message in warnings:

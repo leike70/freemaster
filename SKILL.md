@@ -8,7 +8,7 @@ description: 用于改 FreeMASTER 工程（.pmpx）：加、删、修 watch 变�
 `.pmpx` 是 XML 归档，改它不用开 GUI；但变量必须同时挂在四个地方，缺一个就空白或报错。用
 `scripts/fm_watch.py` 一次做完，别手工抠 XML。
 
-## 0. 三条铁律
+## 0. 四条铁律
 
 1. **改前完全退出 FreeMASTER（进程名 `pcmaster.exe`）。** 它只在启动时读工程，保存时把
    内存里的整份快照写回，脚本改的 watch 条目甚至变量定义都会被覆盖。症状：脚本改了，
@@ -19,6 +19,18 @@ description: 用于改 FreeMASTER 工程（.pmpx）：加、删、修 watch 变�
 3. **工程里的 ELF 路径必须指向当前 ELF。** 改工程名、换构建目录后，`.pmpx` 里
    `CPrjDoc_MapFileInfo.file_name` 会失效，连接弹 `Invalid ELF or MAP file name specified`。
    课程工程那种“ELF 静态副本”也一样：每次重编译要同步。
+4. **面板里不能有中文。** 变量描述、注释、单位、分组名一律用英文——中文（哪怕只是一个
+   `度`）会让 FreeMASTER 卡死。三层防线都已落地：`add` 遇到中文描述直接报错；`verify`/`info`
+   会报「面板里有 N 个中文字符」；已经写进工程的中文用下面这段一次换掉：
+
+   ```python
+   import io
+   s = io.open("工程.pmpx", encoding="utf-8", newline="").read()
+   s = s.replace("底座调平-在线", "Leveling-Online").replace("pitch角(度)", "pitch (deg)")
+   io.open("工程.pmpx", "w", encoding="utf-8", newline="").write(s)
+   ```
+
+   改完先 `xml.etree.ElementTree.fromstring` 过一遍，再跑 `verify` 确认归零。
 
 ## 1. 标准流程
 
