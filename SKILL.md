@@ -1,6 +1,6 @@
 ---
 name: freemaster-watch
-description: 用于往 FreeMASTER 工程（.pmpx）的 watch 面板加、删、修变量；也用于面板空白、变量前面红色问号、变量加了不显示、连接时弹 "ELF Missing Symbol Definitions" 或 "Invalid ELF or MAP file name" 的排查。用户说「加 watch 面板」「往 FreeMASTER 加变量」「面板没显示」「变量红了」时触发。
+description: 用于改 FreeMASTER 工程（.pmpx）：加、删、修 watch 变量，建功能分组，加示波器（Scope）、加可写变量、加位显示与枚举，配置 HTML 控制页，排查面板空白、变量前面红色问号、变量加了不显示、连接时弹 "ELF Missing Symbol Definitions" 或 "Invalid ELF or MAP file name"。用户说「加 watch 面板」「往 FreeMASTER 加变量」「加个示波器」「加分组」「面板没显示」「变量红了」「变量改不了」时触发。
 ---
 
 # FreeMASTER watch 面板
@@ -136,4 +136,24 @@ CPrjItemBlock_VarInfo                 ← 行高 / 单元格格式
   `powershell -Command "Get-Process pcmaster | Select MainWindowTitle"` 看标题栏是否是
   `工程.pmpx - FreeMASTER`；验证完 `taskkill /F /IM pcmaster /T`，它不会写回文件。
 
-更细的对象结构、字段表和校验代码见 `references/pmpx-structure.md`。
+## 9. 加别的功能（不只变量）
+
+面板上的一切都是对象树上的对象。加功能 = **克隆同类对象 + 换 ObjId + 挂引用**，不用点 GUI。
+
+| 想加 | 对象 | 要点 |
+|---|---|---|
+| 示波器 | `CPrjItemScope` + N×`CPrjItemRS_VarInfo` + 6×`CPrjItemRS_YBlockInfo` | 整段克隆；`scope_period` 单位是**秒**；VarInfo 的 `variable` 指向 CVariable |
+| 可写变量 | 无新对象 | `modif_mode=1` **且** `modif_set_mode=1`，两个都要 |
+| 一个字节拆成灯 | 无新对象 | `bit_mask` / `bit_shift` |
+| 分组 | `CPrjItemBlock` | `parent_item` 与父块 `child_items` **互指** |
+| 控制页 | 无新对象 | `CPrjDoc.html_control_page` 填外部 HTML 路径；页面用 `pcm` API |
+| 记录仪 | —— | **必须改固件**（驱动 + TSA + RAM 缓冲），光改文件没用 |
+
+三条经验：
+
+1. **克隆优先**。对象图必须闭合（示波器→VarInfo→CVariable，Y 轴槽→YBlockInfo），从零手写必漏。
+2. **改前完全退出 `pcmaster.exe`**，否则存盘覆盖。
+3. 加完必跑校验：XML 可解析、ID 不重名、无悬空引用、`itemN` 从 0 连续。
+
+示波器结构、`pcm` 全部 API、控制页示例、Recorder 替代方案见 `references/features.md`；
+对象字段表与校验代码见 `references/pmpx-structure.md`。

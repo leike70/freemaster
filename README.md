@@ -88,6 +88,27 @@ python $SKILL/scripts/fm_watch.py verify -p 工程.pmpx --elf build/固件.elf
 | 脚本改了，FreeMASTER 里还是旧的 | FreeMASTER 没退，保存时覆盖了文件 | 完全退出后重跑 |
 | 有数但不刷新 | 没连接 / 采样周期 0 / 目标没 RUN | 看 GUI 连接状态和采样设置 |
 
+## 还能做什么（不只加变量）
+
+`.pmpx` 里所有功能都是对象树上的对象，加功能 = 克隆同类对象 + 换 `ObjId` + 挂引用。
+
+| 能力 | 说明 | 状态 |
+|---|---|---|
+| 功能分组 | 树上的子块，每块有独立变量列表，点谁就只显示谁 | 已用 |
+| 示波器 | 克隆 `CPrjItemScope` + VarInfo + YBlockInfo，指定信号、颜色、周期 | 实测可行 |
+| 可写变量 | `modif_mode` 与 `modif_set_mode` 都置 1，缺一个写不进去 | 实测可行 |
+| 字节拆位 | `bit_mask` 把状态字节拆成一排灯 | 字段已确认 |
+| HTML 控制页 | 填 `html_control_page`，页面里用 `pcm` JS API 读写变量 | API 已核对 |
+| 记录仪 | 光改文件没用，要固件带 FreeMASTER 驱动 + TSA 表 | 需改固件 |
+
+示波器结构、`pcm` 全部 API、控制页示例、Recorder 的替代方案见
+[`references/features.md`](references/features.md)。
+
+两个坑先记住：
+
+- **改前完全退出 `pcmaster.exe`**，否则存盘覆盖。
+- 加完必跑校验：XML 可解析、`ObjId` 不重名、无悬空引用、`itemN` 从 0 连续。
+
 ## 写文件的安全性
 
 - 写前自动备份 `工程.pmpx.bak-YYYYmmdd-HHMMSS`（同秒重名自动加序号）
@@ -101,7 +122,8 @@ python $SKILL/scripts/fm_watch.py verify -p 工程.pmpx --elf build/固件.elf
 freemaster-watch/
 ├── SKILL.md                  # 技能定义：流程、铁律、症状对照
 ├── references/
-│   └── pmpx-structure.md     # .pmpx 对象结构、字段表与校验细节
+│   ├── pmpx-structure.md     # .pmpx 对象结构、字段表与校验细节
+│   └── features.md           # 示波器 / 控制页 / 记录仪 / pcm API
 └── scripts/
     └── fm_watch.py           # 命令行工具
 ```
