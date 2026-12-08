@@ -220,7 +220,8 @@ class Project:
         if close < 0:
             fail("找不到 </objects> 结束标签")
         line_start = self.text.rfind("\n", 0, close) + 1
-        block = self.eol.join(raws) + self.eol
+        ordered = sorted(raws, key=lambda raw: int(OBJECT_RE.match(raw).group(2)[5:]))
+        block = self.eol.join(ordered) + self.eol
         self.text = self.text[:line_start] + block + self.text[line_start:]
         self.reload()
 
@@ -891,13 +892,65 @@ def cmd_verify_silent(project):
     return 0
 
 
+def check_archive(root, errors):
+    if root.tag != "xmlarchive" or len(root.findall("main")) != 1 or len(root.findall("objects")) != 1:
+        errors.append("归档结构错误：<xmlarchive> 下必须各有一个 <main> 和 <objects>")
+        return
+    archived = set(root.find("objects").findall("object"))
+    outside = [obj.get("name", "<未命名>") for obj in root.iter("object") if obj not in archived]
+    if outside:
+        errors.append("对象不在 <objects> 容器的直接子层：" + ", ".join(outside))
+
+
+def check_global_variables(project, errors):
+    variables = project.variables()
+    if not variables:
+        return
+    document = next(iter(project.of_type("CPrjDoc")), None)
+    variable_list = project.by_id.get(document.ref("variables")) if document else None
+    if variable_list is None or variable_list.type not in ("CObList", "CObListEx"):
+        errors.append("CPrjDoc.variables 未指向有效的全局变量表")
+        return
+    registered = set(variable_list.refs("item"))
+    missing = [variable.id for variable in variables if variable.id not in registered]
+    if missing:
+        errors.append("全局变量表 %s 未登记 CVariable：%s" % (variable_list.id, ", ".join(missing)))
+
+
+def check_tree_links(project, errors):
+    children_by_parent = {}
+    for parent in project.objs:
+        child_list = project.by_id.get(parent.ref("child_items"))
+        if child_list is None:
+            continue
+        children = set(child_list.refs("item"))
+        children_by_parent[parent.id] = children
+        for child_id in sorted(children):
+            child = project.by_id.get(child_id)
+            if child is not None and child.ref("parent_item") != parent.id:
+                errors.append("%s 的 parent_item 未指回父节点 %s" % (child.id, parent.id))
+
+    for child in project.objs:
+        if child.type == "CPrjItemProject":
+            continue
+        parent_id = child.ref("parent_item")
+        if parent_id and child.id not in children_by_parent.get(parent_id, ()):
+            errors.append("父节点 %s 的 child_items 未登记 %s" % (parent_id, child.id))
+        elif not parent_id and child.type == "CPrjItemScope":
+            errors.append("示波器 %s 缺少 parent_item" % child.id)
+
+
 def check_project(project, elf_path=None, nm_path=None):
     errors, warnings = [], []
     try:
-        ET.fromstring(project.text.encode("utf-8"))
+        root = ET.fromstring(project.text.encode("utf-8"))
     except ET.ParseError as error:
         errors.append("XML 解析失败：%s" % error)
         return errors, warnings
+
+    check_archive(root, errors)
+    check_global_variables(project, errors)
+    check_tree_links(project, errors)
 
     ids = [obj.id for obj in project.objs]
     for oid, count in collections.Counter(ids).items():

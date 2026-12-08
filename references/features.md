@@ -204,12 +204,16 @@ volatile uint32_t head;
 
 1 kHz 写一次不费劲，不用驱动、不用改通信；缺点是没有真正的触发逻辑，下载要几千次读。
 
-## 7. 改完的校验清单
+## 7. FreeMASTER 3.2 新增对象
 
-1. `xml.etree.ElementTree` 能解析。
-2. 对象 ID 不重复。
-3. 所有 `>ObjIdNNNN<` 都能找到对应对象（无悬空）。
-4. `item0..N` / `keyN`-`valueN` / `index0..N` 从 0 连续。
-5. `parent_item` 与父节点 `child_items` 互指。
-6. 打开 FreeMASTER：节点在、图表出、曲线有数据。
-7. 打开前**先完全退出 `pcmaster.exe`**，否则它保存时用内存副本覆盖。
+1. 从能正常打开的备份中用正则提取同类型对象块，修改对象的 `name`（即 `ObjId`）和成员字段。将本批对象按编号升序拼到 `</objects>` 之前，保留原有文本和行尾。禁止用 XML 库整体回写。对 `<xmlarchive>` 调用 `root.append()` 会把对象放在 `</objects>` 之后，XML 依然能解析，FreeMASTER 却可能打不开工程。
+2. 沿 `CPrjDoc.variables` 找到全局变量表（`CObList`）。每个新 `CVariable` 都要在表尾追加一条 `itemN` 引用，序号从已有条目接着排。
+3. 用示波器的 `parent_item` 指向目标父块，再沿父块的 `child_items` 找到列表并追加示波器 ID，使两边互指。
+
+同一次加 4 个变量和 1 个示波器时，已有示例共新增 15 个对象。该工程的全局变量表是 `ObjId0003`，新变量占 `item130` 至 `item133`；父块的子项表是 `ObjId0739`，示波器占 `item1`。其他工程按引用和现有序号定位。
+
+## 8. 改完的校验清单
+
+1. 运行 `fm_watch.py verify`，检查 XML、对象是否直接位于 `<objects>` 内、变量是否登记进全局表、父子引用是否一致、对象 ID 是否重复或悬空，以及列表和映射序号是否连续。
+2. 手动检查本批对象按编号升序排列，相关数组的 `indexN` 从 0 连续。
+3. 完全退出 `pcmaster.exe` 后重新打开工程，确认示波器节点和图表可见。连接设备后确认曲线有数据。

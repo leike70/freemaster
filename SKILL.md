@@ -167,7 +167,8 @@ CPrjItemBlock_VarInfo                 ← 行高 / 单元格格式
 
 1. **克隆优先**。对象图必须闭合（示波器→VarInfo→CVariable，Y 轴槽→YBlockInfo），从零手写必漏。
 2. **改前完全退出 `pcmaster.exe`**，否则存盘覆盖。
-3. 加完必跑校验：XML 可解析、ID 不重名、无悬空引用、`itemN` 从 0 连续。
+3. **保留原始归档文本。** 从备份克隆对象块，按 `ObjId` 升序插到 `</objects>` 前，再更新全局变量表和父节点列表。XML 解析器只用于读取或校验，禁止整份回写。
+4. 加完跑 `fm_watch.py verify`，检查对象位置、全局变量登记、父子互指、重复 ID、悬空引用和列表序号。
 
 示波器结构、`pcm` 全部 API、控制页示例、Recorder 替代方案见 `references/features.md`；
 对象字段表与校验代码见 `references/pmpx-structure.md`。
